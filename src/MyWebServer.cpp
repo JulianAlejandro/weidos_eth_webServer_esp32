@@ -1,140 +1,130 @@
-
 #include "MyWebServer.h"
 
-// Constructor
-MyWebServer::MyWebServer(uint16_t port, fs::FS &fileSystem) 
-    : _server(port), _fs(&fileSystem), _ledEncendido(true) {}
+MyWebServer::MyWebServer(uint16_t port, fs::FS &fileSystem)
+    : _server_handle(NULL), _fs(&fileSystem), _ledEncendido(true), _port(port) {}
 
-// Inicialización
-void MyWebServer::begin() {
-    _server.begin();
-    Serial.println("MyWebServer iniciado en el puerto 80.");
+bool MyWebServer::begin(const char* cert, size_t cert_len, const char* key, size_t key_len) {
+    httpd_ssl_config_t conf = HTTPD_SSL_CONFIG_DEFAULT();
+    conf.httpd.global_user_ctx = this;
+    conf.cacert_pem = (const uint8_t*)cert;
+    conf.cacert_len = cert_len;
+    conf.prvtkey_pem = (const uint8_t*)key;
+    conf.prvtkey_len = key_len;
+    conf.port_secure = _port;
+
+    if (httpd_ssl_start(&_server_handle, &conf) != ESP_OK) {
+        Serial.println("Error al iniciar servidor HTTPS");
+        return false;
+    }
+
+    httpd_uri_t uriLed = {};
+    uriLed.uri = "/api/led";
+    uriLed.method = HTTP_GET;
+    uriLed.handler = handlerLed;
+    httpd_register_uri_handler(_server_handle, &uriLed);
+
+    httpd_uri_t uriEstado = {};
+    uriEstado.uri = "/api/estado";
+    uriEstado.method = HTTP_GET;
+    uriEstado.handler = handlerEstado;
+    httpd_register_uri_handler(_server_handle, &uriEstado);
+
+    httpd_uri_t uriRoot = {};
+    uriRoot.uri = "/";
+    uriRoot.method = HTTP_GET;
+    uriRoot.handler = handlerFile;
+    httpd_register_uri_handler(_server_handle, &uriRoot);
+
+    httpd_uri_t uriIndex = {};
+    uriIndex.uri = "/index.html";
+    uriIndex.method = HTTP_GET;
+    uriIndex.handler = handlerFile;
+    httpd_register_uri_handler(_server_handle, &uriIndex);
+
+    httpd_uri_t uriCss = {};
+    uriCss.uri = "/styles.css";
+    uriCss.method = HTTP_GET;
+    uriCss.handler = handlerFile;
+    httpd_register_uri_handler(_server_handle, &uriCss);
+
+    httpd_uri_t uriJs = {};
+    uriJs.uri = "/script.js";
+    uriJs.method = HTTP_GET;
+    uriJs.handler = handlerFile;
+    httpd_register_uri_handler(_server_handle, &uriJs);
+
+    Serial.printf("Servidor HTTPS listo en puerto %d\n", _port);
+    return true;
 }
 
-// Manejador de clientes (va en el loop)
-void MyWebServer::handleClient() {
-    WiFiClient client = _server.available();
-    if (!client) return;
+esp_err_t MyWebServer::handlerLed(httpd_req_t *req) {
+    MyWebServer* self = (MyWebServer*)httpd_get_global_user_ctx(req->handle);
+    char query[64] = {0};
+    char status[4] = {0};
 
-    Serial.println("¡Nuevo cliente conectado a la clase!");
-    bool currentLineIsBlank = true;
-    unsigned long timeout = millis();
-    String HTTP_req = "";
-
-    while (client.connected() && (millis() - timeout < 2000)) {
-        if (client.available()) {
-            char c = client.read();
-            timeout = millis();
-
-            if (HTTP_req.length() < 100) {
-                HTTP_req += c;
-            }
-
-            if (c == '\n' && currentLineIsBlank) {
-                Serial.print("Petición en clase: ");
-                Serial.println(HTTP_req);
-                
-                // Procesamos la petición capturada
-                procesarPeticion(client, HTTP_req);
-                break;
-            }
-
-            if (c == '\n') { currentLineIsBlank = true; }
-            else if (c != '\r') { currentLineIsBlank = false; }
-        }
+    if (httpd_req_get_url_query_str(req, query, sizeof(query)) == ESP_OK) {
+        httpd_query_key_value(query, "status", status, sizeof(status));
     }
 
-    delay(15);
-    client.stop();
-    Serial.println("Cliente desconectado de la clase.");
-}
+    self->_ledEncendido = (status[0] == '1');
 
-// Procesador de rutas de la API y archivos estáticos
-void MyWebServer::procesarPeticion(WiFiClient& client, String& HTTP_req) {
-    
-    // CASO 1: Controlar LED (ON)
-    if (HTTP_req.indexOf("GET /api/led?status=1") >= 0) {
-        _ledEncendido = true;
-        Serial.println("Clase detectó: Hardware ENCENDIDO");
-
-        client.println("HTTP/1.1 200 OK");
-        client.println("Content-Type: text/plain");
-        client.println("Connection: close");
-        client.println();
-        client.print("OK_ENCENDIDO");
-    }
-    // CASO 2: Controlar LED (OFF)
-    else if (HTTP_req.indexOf("GET /api/led?status=0") >= 0) {
-        _ledEncendido = false;
-        Serial.println("Clase detectó: Hardware APAGADO");
-
-        client.println("HTTP/1.1 200 OK");
-        client.println("Content-Type: text/plain");
-        client.println("Connection: close");
-        client.println();
-        client.print("OK_APAGADO");
-    }
-    // CASO 3: Solicitar Estado JSON
-    else if (HTTP_req.indexOf("GET /api/estado") >= 0) {
-        Serial.println("Clase enviando JSON de estado...");
-        client.println("HTTP/1.1 200 OK");
-        client.println("Content-Type: application/json");
-        client.println("Connection: close");
-        client.println();
-        
-        if (_ledEncendido) {
-            client.print("{\"status\":1}");
-        } else {
-            client.print("{\"status\":0}");
-        }
-    }
-    // CASO 4: Archivo CSS
-    else if (HTTP_req.indexOf("GET /styles.css") >= 0) {
-        encriptarYEnviarArchivo(client, "/styles.css", "text/css");
-    }
-    // CASO 5: Archivo JS
-    else if (HTTP_req.indexOf("GET /script.js") >= 0) {
-        encriptarYEnviarArchivo(client, "/script.js", "application/javascript");
-    }
-    // CASO 6: Raíz o index.html
-    else if (HTTP_req.indexOf("GET / HTTP") >= 0 || HTTP_req.indexOf("GET /index.html") >= 0) {
-        encriptarYEnviarArchivo(client, "/index.html", "text/html", true);
-    }
-    // COMODÍN: 404 Not Found
-    else {
-        client.println("HTTP/1.1 404 Not Found");
-        client.println("Content-Type: text/plain");
-        client.println("Connection: close");
-        client.println();
-        client.println("Error 404: Ruta no encontrada en la clase.");
-    }
-}
-
-// Función auxiliar para leer LittleFS y transmitir datos por bloques
-void MyWebServer::encriptarYEnviarArchivo(WiFiClient& client, const char* path, const char* contentType, bool sendLength) {
-    if (_fs->exists(path)) {
-        File file = _fs->open(path, "r");
-        
-        client.println("HTTP/1.1 200 OK");
-        client.print("Content-Type: ");
-        client.println(contentType);
-        if (sendLength) {
-            client.printf("Content-Length: %d\n", file.size());
-        }
-        client.println("Connection: close");
-        client.println();
-
-        uint8_t buffer[64];
-        while (file.available()) {
-            int bytesLeidos = file.read(buffer, sizeof(buffer));
-            client.write(buffer, bytesLeidos);
-        }
-        file.close();
+    httpd_resp_set_type(req, "text/plain");
+    if (self->_ledEncendido) {
+        httpd_resp_sendstr(req, "OK_ENCENDIDO");
+        Serial.println("HTTPS: LED ENCENDIDO");
     } else {
-        client.println("HTTP/1.1 404 Not Found");
-        client.println("Content-Type: text/plain");
-        client.println("Connection: close");
-        client.println();
-        client.printf("Error 404: Archivo %s no existe.\n", path);
+        httpd_resp_sendstr(req, "OK_APAGADO");
+        Serial.println("HTTPS: LED APAGADO");
     }
+    return ESP_OK;
+}
+
+esp_err_t MyWebServer::handlerEstado(httpd_req_t *req) {
+    MyWebServer* self = (MyWebServer*)httpd_get_global_user_ctx(req->handle);
+
+    httpd_resp_set_type(req, "application/json");
+    if (self->_ledEncendido) {
+        httpd_resp_sendstr(req, "{\"status\":1}");
+    } else {
+        httpd_resp_sendstr(req, "{\"status\":0}");
+    }
+    return ESP_OK;
+}
+
+esp_err_t MyWebServer::handlerFile(httpd_req_t *req) {
+    MyWebServer* self = (MyWebServer*)httpd_get_global_user_ctx(req->handle);
+
+    const char* path = req->uri;
+    if (strcmp(path, "/") == 0) {
+        path = "/index.html";
+    }
+
+    File file = self->_fs->open(path, "r");
+    if (!file) {
+        httpd_resp_send_404(req);
+        return ESP_FAIL;
+    }
+
+    if (strstr(path, ".css")) {
+        httpd_resp_set_type(req, "text/css");
+    } else if (strstr(path, ".js")) {
+        httpd_resp_set_type(req, "application/javascript");
+    } else {
+        httpd_resp_set_type(req, "text/html");
+    }
+
+    size_t size = file.size();
+    uint8_t* buf = (uint8_t*)malloc(size);
+    if (!buf) {
+        file.close();
+        httpd_resp_send_500(req);
+        return ESP_FAIL;
+    }
+
+    file.read(buf, size);
+    httpd_resp_send(req, (const char*)buf, size);
+    free(buf);
+    file.close();
+
+    return ESP_OK;
 }

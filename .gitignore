@@ -12,3 +12,7 @@
 .gcc-flags.json
 Thumbs.db
 .DS_Store
+
+# Certificados de desarrollo (no versionar)
+data/cert.pem
+data/key.pem

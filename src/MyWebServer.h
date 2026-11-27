@@ -1,4 +1,3 @@
-
 #ifndef MY_WEBSERVER_H
 #define MY_WEBSERVER_H
 
@@ -6,36 +5,28 @@
 #include <WiFi.h>
 #include <FS.h>
 #include <LittleFS.h>
-
-class WeidosWiFiServer : public WiFiServer {
-public:
-    WeidosWiFiServer(uint16_t port) : WiFiServer(port) {}
-};
+#include <esp_https_server.h>
 
 class MyWebServer {
 private:
-    WeidosWiFiServer _server;
+    httpd_handle_t _server_handle;
     fs::FS* _fs;
     bool _ledEncendido;
-    
-    void encriptarYEnviarArchivo(WiFiClient& client, const char* path, const char* contentType, bool sendLength = false);
-    void procesarPeticion(WiFiClient& client, String& HTTP_req);
+    uint16_t _port;
+
+    static MyWebServer* _instance;
+
+    static esp_err_t handlerLed(httpd_req_t *req);
+    static esp_err_t handlerEstado(httpd_req_t *req);
+    static esp_err_t handlerFile(httpd_req_t *req);
 
 public:
-    // Constructor: Recibe el puerto del servidor y el sistema de archivos
     MyWebServer(uint16_t port, fs::FS &fileSystem);
-    
-    // Inicializa el servidor Ethernet
-    void begin();
-    
-    // Método principal que debe llamarse continuamente en el loop() de Arduino
-    void handleClient();
-    
-    // Métodos Get/Set por si el resto del programa necesita saber o cambiar el estado
+    bool begin(const char* cert, size_t cert_len, const char* key, size_t key_len);
+    void handleClient() {}
     bool getLedStatus() const { return _ledEncendido; }
     void setLedStatus(bool status) { _ledEncendido = status; }
 };
 
 #endif
-
 
