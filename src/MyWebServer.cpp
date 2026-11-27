@@ -1,11 +1,44 @@
 #include "MyWebServer.h"
 
 MyWebServer::MyWebServer(uint16_t port, fs::FS& fileSystem)
-    : _server(port), _fs(&fileSystem), _ledEncendido(true) {}
+    : _server(port), _fs(&fileSystem), _ledEncendido(true), _resourcesOk(false) {}
 
-void MyWebServer::begin() {
+bool MyWebServer::validateResources() {
+    static const char* required[] = {"/index.html", "/styles.css", "/script.js"};
+    bool ok = true;
+
+    for (const char* path : required) {
+        File file = _fs->open(path, "r");
+        if (!file) {
+            Serial.printf("FALTA: %s\n", path);
+            ok = false;
+            continue;
+        }
+
+        size_t size = file.size();
+        file.close();
+
+        if (size == 0) {
+            Serial.printf("VACIO: %s\n", path);
+            ok = false;
+        } else {
+            Serial.printf("OK: %s (%u bytes)\n", path, (unsigned)size);
+        }
+    }
+
+    return ok;
+}
+
+bool MyWebServer::begin() {
+    _resourcesOk = validateResources();
+    if (!_resourcesOk) {
+        Serial.println("Recursos web incompletos: servidor no iniciado.");
+        return false;
+    }
+
     _server.begin();
     Serial.println("MyWebServer HTTP iniciado en el puerto 80.");
+    return true;
 }
 
 void MyWebServer::handleClient() {

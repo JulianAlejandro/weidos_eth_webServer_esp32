@@ -15,11 +15,11 @@ void setup() {
   Serial.begin(115200);
   Serial.println("Servidor web Ethernet HTTP (sin TLS)");
 
-  if (!LittleFS.begin(true)) {
-    Serial.println("ERROR: no se pudo montar LittleFS.");
-  } else {
-    Serial.println("LittleFS montado correctamente.");
+  if (!LittleFS.begin(false)) {
+    Serial.println("ERROR: LittleFS no monta. Ejecuta 'pio run -t uploadfs'.");
+    return;
   }
+  Serial.println("LittleFS montado correctamente.");
 
   Ethernet.init(ETHERNET_CS);
   Ethernet.begin(mac, ip, dns, gateway, subnet);
@@ -35,10 +35,12 @@ void setup() {
     Serial.println("AVISO: cable Ethernet no conectado.");
   }
 
-  serverManager.begin();
-
-  Serial.print("Servidor listo en http://");
-  Serial.println(Ethernet.localIP());
+  if (serverManager.begin()) {
+    Serial.print("Servidor listo en http://");
+    Serial.println(Ethernet.localIP());
+  } else {
+    Serial.println("Servidor web NO iniciado: faltan recursos (index.html/styles.css/script.js).");
+  }
 }
 
 void loop() {

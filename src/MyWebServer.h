@@ -21,16 +21,19 @@ private:
     WeidosEthernetServer _server;
     fs::FS* _fs;
     bool _ledEncendido;
+    bool _resourcesOk;
 
     void procesarPeticion(EthernetClient& client, String& HTTP_req);
     void enviarArchivo(EthernetClient& client, const char* path, const char* contentType, bool sendLength = false);
+    bool validateResources();
 
 public:
     MyWebServer(uint16_t port, fs::FS& fileSystem);
 
-    void begin();
+    bool begin();
     void handleClient();
 
+    bool resourcesOk() const { return _resourcesOk; }
     bool getLedStatus() const { return _ledEncendido; }
     void setLedStatus(bool status) { _ledEncendido = status; }
 };
