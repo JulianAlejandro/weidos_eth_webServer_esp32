@@ -2,31 +2,37 @@
 #define MY_WEBSERVER_H
 
 #include <Arduino.h>
-#include <WiFi.h>
+#include <Ethernet.h>
 #include <FS.h>
 #include <LittleFS.h>
-#include <esp_https_server.h>
+
+class WeidosEthernetServer : public EthernetServer {
+public:
+    WeidosEthernetServer(uint16_t port) : EthernetServer(port) {}
+
+    void begin(uint16_t port = 0) override {
+        (void)port;
+        EthernetServer::begin();
+    }
+};
 
 class MyWebServer {
 private:
-    httpd_handle_t _server_handle;
+    WeidosEthernetServer _server;
     fs::FS* _fs;
     bool _ledEncendido;
-    uint16_t _port;
 
-    static MyWebServer* _instance;
-
-    static esp_err_t handlerLed(httpd_req_t *req);
-    static esp_err_t handlerEstado(httpd_req_t *req);
-    static esp_err_t handlerFile(httpd_req_t *req);
+    void procesarPeticion(EthernetClient& client, String& HTTP_req);
+    void enviarArchivo(EthernetClient& client, const char* path, const char* contentType, bool sendLength = false);
 
 public:
-    MyWebServer(uint16_t port, fs::FS &fileSystem);
-    bool begin(const char* cert, size_t cert_len, const char* key, size_t key_len);
-    void handleClient() {}
+    MyWebServer(uint16_t port, fs::FS& fileSystem);
+
+    void begin();
+    void handleClient();
+
     bool getLedStatus() const { return _ledEncendido; }
     void setLedStatus(bool status) { _ledEncendido = status; }
 };
 
 #endif
-

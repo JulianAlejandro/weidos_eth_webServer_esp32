@@ -1,59 +1,46 @@
-#include <WiFi.h>
+#include <SPI.h>
+#include <Ethernet.h>
 #include <LittleFS.h>
 #include "MyWebServer.h"
 
-const char* ssid = "Juls";
-const char* password = "tempura777";
+byte mac[] = {0xDE, 0xAD, 0xBE, 0xEF, 0xFE, 0xED};
+IPAddress ip(192, 168, 1, 177);
+IPAddress dns(192, 168, 1, 1);
+IPAddress gateway(192, 168, 1, 1);
+IPAddress subnet(255, 255, 255, 0);
 
-MyWebServer serverManager(443, LittleFS);
+MyWebServer serverManager(80, LittleFS);
 
 void setup() {
   Serial.begin(115200);
-  while (!Serial) { ; }
-  Serial.println("Servidor HTTPS con Clase Prototipo");
+  Serial.println("Servidor web Ethernet HTTP (sin TLS)");
 
   if (!LittleFS.begin(true)) {
-    Serial.println("¡Error crítico en LittleFS!");
-    return;
-  }
-  Serial.println("LittleFS montado correctamente.");
-
-  File certFile = LittleFS.open("/cert.pem", "r");
-  File keyFile = LittleFS.open("/key.pem", "r");
-  if (!certFile || !keyFile) {
-    Serial.println("¡Error: No se encontraron cert.pem o key.pem en LittleFS!");
-    return;
+    Serial.println("ERROR: no se pudo montar LittleFS.");
+  } else {
+    Serial.println("LittleFS montado correctamente.");
   }
 
-  size_t certLen = certFile.size();
-  size_t keyLen = keyFile.size();
-  char* certBuf = (char*)malloc(certLen + 1);
-  char* keyBuf = (char*)malloc(keyLen + 1);
-  certFile.readBytes(certBuf, certLen);
-  keyFile.readBytes(keyBuf, keyLen);
-  certBuf[certLen] = 0;
-  keyBuf[keyLen] = 0;
-  certFile.close();
-  keyFile.close();
+  Ethernet.init(ETHERNET_CS);
+  Ethernet.begin(mac, ip, dns, gateway, subnet);
 
-  WiFi.begin(ssid, password);
-  Serial.print("Conectando a WiFi");
-  while (WiFi.status() != WL_CONNECTED) {
-    delay(500);
-    Serial.print(".");
+  if (Ethernet.hardwareStatus() == EthernetNoHardware) {
+    Serial.println("ERROR: hardware Ethernet no encontrado.");
+    while (true) {
+      delay(1000);
+    }
   }
-  Serial.println();
-  Serial.print("Conectado! IP: ");
-  Serial.println(WiFi.localIP());
 
-  if (serverManager.begin(certBuf, certLen, keyBuf, keyLen)) {
-    Serial.print("Servidor HTTPS listo en https://");
-    Serial.print(WiFi.localIP());
-    Serial.println("/");
+  if (Ethernet.linkStatus() == LinkOFF) {
+    Serial.println("AVISO: cable Ethernet no conectado.");
   }
+
+  serverManager.begin();
+
+  Serial.print("Servidor listo en http://");
+  Serial.println(Ethernet.localIP());
 }
 
 void loop() {
   serverManager.handleClient();
-  delay(10);
 }
