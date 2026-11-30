@@ -13,7 +13,7 @@ MyWebServer serverManager(80, LittleFS);
 
 void setup() {
   Serial.begin(115200);
-  Serial.println("Servidor web Ethernet HTTP (sin TLS)");
+  Serial.println("Servidor web de configuracion Modbus RTU");
 
   if (!LittleFS.begin(false)) {
     Serial.println("ERROR: LittleFS no monta. Ejecuta 'pio run -t uploadfs'.");
@@ -39,7 +39,7 @@ void setup() {
     Serial.print("Servidor listo en http://");
     Serial.println(Ethernet.localIP());
   } else {
-    Serial.println("Servidor web NO iniciado: faltan recursos (index.html/styles.css/script.js).");
+    Serial.println("Servidor web NO iniciado: faltan recursos (index.html/styles.css).");
   }
 }
 

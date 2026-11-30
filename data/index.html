@@ -3,29 +3,84 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Control de Dispositivo</title>
-    
+    <title>Configuracion Modbus RTU</title>
     <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+    <main class="card">
+        <h1>Configuracion Modbus RTU</h1>
+        <p class="subtitle">
+            Introduce los parametros y pulsa Enviar. El resultado se mostrara por el monitor serie.
+        </p>
 
-    <div class="card">
-        <h2>Salida Digital</h2>
-        <p>Controla la bombilla o actuador</p>
-        
-        <div class="bombilla-contenedor">
-            <svg id="bombilla" class="bombilla-svg" viewBox="0 0 24 24">
-                <path d="M12,2A7,7 0 0,0 5,9C5,11.38 6.19,13.47 8,14.74V17A1,1 0 0,0 9,18H15A1,1 0 0,0 16,17V14.74C17.81,13.47 19,11.38 19,9A7,7 0 0,0 12,2M9,21A1,1 0 0,0 10,22H14A1,1 0 0,0 15,21V20H9V21Z" />
-            </svg>
-        </div>
-        
-        <label class="switch">
-            <input type="checkbox" id="interruptor">
-            <span class="slider"></span>
-        </label>
-    </div>
+        <form action="/config" method="post">
+            <div class="field">
+                <label for="unitId">Slave ID</label>
+                <input id="unitId" name="unitId" type="number" min="1" max="247" value="1" required>
+            </div>
 
-    <script src="/script.js"></script>
+            <div class="field">
+                <label for="baudrate">Baudrate</label>
+                <select id="baudrate" name="baudrate" required>
+                    <option value="1200">1200</option>
+                    <option value="2400">2400</option>
+                    <option value="4800">4800</option>
+                    <option value="9600" selected>9600</option>
+                    <option value="19200">19200</option>
+                    <option value="38400">38400</option>
+                    <option value="57600">57600</option>
+                    <option value="115200">115200</option>
+                </select>
+            </div>
 
+            <div class="grid">
+                <div class="field">
+                    <label for="dataBits">Data bits</label>
+                    <select id="dataBits" name="dataBits" required>
+                        <option value="5">5</option>
+                        <option value="6">6</option>
+                        <option value="7">7</option>
+                        <option value="8" selected>8</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="parity">Paridad</label>
+                    <select id="parity" name="parity" required>
+                        <option value="none" selected>None</option>
+                        <option value="even">Even</option>
+                        <option value="odd">Odd</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="stopBits">Stop bits</label>
+                    <select id="stopBits" name="stopBits" required>
+                        <option value="1">1</option>
+                        <option value="2" selected>2</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid">
+                <div class="field">
+                    <label for="txPin">Pin TX</label>
+                    <input id="txPin" name="txPin" type="number" min="0" max="33" value="17" required>
+                </div>
+
+                <div class="field">
+                    <label for="dePin">Pin DE</label>
+                    <input id="dePin" name="dePin" type="number" min="0" max="33" value="33" required>
+                </div>
+
+                <div class="field">
+                    <label for="rePin">Pin RE</label>
+                    <input id="rePin" name="rePin" type="number" min="-1" max="33" value="33" required>
+                </div>
+            </div>
+
+            <button type="submit">Enviar configuracion</button>
+        </form>
+    </main>
 </body>
 </html>
