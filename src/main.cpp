@@ -3,8 +3,16 @@
 #include <LittleFS.h>
 
 #include "MyWebServer.h"
-#include "config/ModbusEepromConfig.h"
+#include "config/WebConfigSource.h"
 #include "modbus/WeidosModbusRtuServer.h"
+
+#include "DefaultConfigs.h"
+#include "E2PROMByteStorage.h"
+#include "EepromConfigStore.h"
+#include "ModbusConfigProvider.h"
+#include "ModbusConfigValidator.h"
+#include "SerialConfigEsp32.h"
+#include "SerialFormatCodec.h"
 
 byte mac[] = {0xDE, 0xAD, 0xBE, 0xEF, 0xFE, 0xED};
 IPAddress ip(192, 168, 1, 177);
@@ -17,6 +25,22 @@ bool configResolved = false;
 bool modbusStarted = false;
 
 const unsigned long USB_LOG_INTERVAL_MS = 500;
+
+ConfigRequirements makeRtuRequirements() {
+  ConfigRequirements requirements;
+  requirements.rtu = true;
+  requirements.tcp = false;
+  return requirements;
+}
+
+ModbusConfig g_defaults = DefaultConfigs::rtu(RS485_TX, RS485_DE, RS485_RE);
+ConfigRequirements g_requirements = makeRtuRequirements();
+
+E2PROMByteStorage eeprom;
+EepromConfigStore store(eeprom, 0x0000, 0x0100);
+ModbusConfigValidator validator;
+ModbusConfigProvider provider(store, validator, g_defaults, g_requirements);
+WebConfigSource webSource(serverManager, g_defaults);
 
 void printInputs() {
   Serial.println("DI_4 DI_5 DI_6 DI_7 | ADI_0 ADI_1 ADI_2 ADI_3");
@@ -31,59 +55,65 @@ void printInputs() {
   Serial.println();
 }
 
+void printConfig(const ModbusConfig& cfg) {
+  Serial.printf("unitId: %u\n", (unsigned)cfg.unitId);
+  Serial.printf("RTU baudrate: %lu\n", (unsigned long)cfg.rtu.baudrate);
+  Serial.printf("RTU pins (tx/de/re): %d / %d / %d\n",
+                cfg.rtu.txPin, cfg.rtu.dePin, cfg.rtu.rePin);
+  Serial.printf("RTU format: %s\n", serialFormatToString(cfg.rtu.serial));
+  Serial.printf("RTU UART config: 0x%04X\n",
+                (unsigned)serialFormatToUartConfig(cfg.rtu.serial));
+  Serial.printf("TCP IP: %u.%u.%u.%u port %u\n",
+                cfg.tcp.ip[0], cfg.tcp.ip[1], cfg.tcp.ip[2], cfg.tcp.ip[3],
+                (unsigned)cfg.tcp.port);
+}
+
 void resolveConfiguration() {
-  EEPROMSystemConfig cfg;
-  const char* source = nullptr;
+  ConfigLoadResult result = provider.load();
 
-  if (serverManager.configReceived()) {
-    const RtuConfigValues& webConfig = serverManager.currentConfig();
+  Serial.printf("\r\nOrigen config: %s\r\n", configOriginToString(result.origin));
 
-    if (buildConfigFromWebValues(webConfig.unitId, webConfig.baudrate,
-                                 webConfig.rtuConfig, cfg)) {
-      if (saveConfigToEeprom(cfg)) {
-        source = "WEB";
-      } else {
-        Serial.println("ERROR: no se pudo guardar la configuracion web en EEPROM.");
-      }
-    } else {
-      Serial.println("ERROR: la configuracion recibida por web no es valida.");
-    }
+  if (!result.ok) {
+    Serial.print("ERROR: ");
+    Serial.println(result.message);
+    return;
   }
 
-  if (source == nullptr) {
-    if (loadConfigFromEeprom(cfg)) {
-      source = "EEPROM";
-    } else {
-      cfg = makeDefaultConfig();
-      if (saveConfigToEeprom(cfg)) {
-        source = "DEFAULT";
-      } else {
-        Serial.println("ERROR: no se pudo guardar la configuracion por defecto.");
-        source = "DEFAULT (no guardada)";
-      }
-    }
+  if (result.message[0] != '\0') {
+    Serial.print("Aviso: ");
+    Serial.println(result.message);
   }
 
-  Serial.printf("\r\nOrigen config: %s\r\n", source);
-  printConfig(cfg);
+  if (!result.persisted) {
+    Serial.println("AVISO: configuracion no persistida en EEPROM.");
+  }
 
-  if (!weidosModbusServer.begin(cfg.slaveId, cfg.baudrate,
-                                (uint16_t)cfg.rtuConfig)) {
+  printConfig(result.config);
+
+  const uint16_t uartConfig = serialFormatToUartConfig(result.config.rtu.serial);
+  if (!weidosModbusServer.begin(result.config.unitId,
+                                result.config.rtu.baudrate,
+                                uartConfig)) {
     Serial.println("ERROR: no se pudo inicializar el servidor Modbus RTU.");
     return;
   }
 
   modbusStarted = true;
   Serial.printf("Modbus RTU Slave ONLINE (ID=%u, %lu baud, %s)\r\n",
-                (unsigned)cfg.slaveId,
-                (unsigned long)cfg.baudrate,
-                serialConfigToString(cfg.rtuConfig));
+                (unsigned)result.config.unitId,
+                (unsigned long)result.config.rtu.baudrate,
+                serialFormatToString(result.config.rtu.serial));
   printInputs();
 }
 
 void setup() {
   Serial.begin(115200);
   Serial.println("Web server de configuracion Modbus RTU + slave");
+
+  eeprom.begin();
+  if (!provider.addSource(&webSource)) {
+    Serial.println("ERROR: no se pudo registrar WebConfigSource.");
+  }
 
   bool webReady = false;
 

@@ -1,0 +1,8 @@
+{
+  "name": "ModbusConfigEsp32",
+  "version": "0.1.0",
+  "description": "ESP32 adapters for the ModbusConfig library",
+  "build": {
+    "srcDir": "src"
+  }
+}

@@ -2,7 +2,7 @@
 
 #include <stdlib.h>
 
-#include "config/ModbusEepromConfig.h"
+#include "SerialFormatCodec.h"
 
 MyWebServer::MyWebServer(uint16_t port, fs::FS& fileSystem)
     : _server(port),
@@ -228,8 +228,8 @@ bool MyWebServer::procesarConfiguracion(const String& body, String& error) {
         return false;
     }
 
-    uint32_t serialCode = 0;
-    if (!serialConfigFromString(sRtuConfig, serialCode)) {
+    SerialFormat serialFormat;
+    if (!parseSerialFormatName(sRtuConfig.c_str(), serialFormat)) {
         error = "RTU Config invalido. Debe ser un codigo entre SERIAL_5N1 y SERIAL_8O2.";
         return false;
     }
