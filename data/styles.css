@@ -74,6 +74,18 @@ select:focus {
     box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.15);
 }
 
+input[readonly] {
+    background-color: #eef1f3;
+    color: #555555;
+    cursor: default;
+}
+
+input[readonly]:focus {
+    border-color: #cfd8dc;
+    background-color: #eef1f3;
+    box-shadow: none;
+}
+
 button {
     width: 100%;
     margin-top: 10px;

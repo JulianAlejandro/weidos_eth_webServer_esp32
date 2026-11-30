@@ -38,8 +38,6 @@ private:
     static void decodificarUrl(String& value);
     static bool esRtuConfigValido(const String& value);
     static bool esBaudrateValido(long baudrate);
-    static bool esPinValido(long pin);
-    static bool esPinReValido(long pin);
 
 public:
     MyWebServer(uint16_t port, fs::FS& fileSystem);

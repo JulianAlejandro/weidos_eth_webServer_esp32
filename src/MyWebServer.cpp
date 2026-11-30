@@ -164,25 +164,16 @@ bool MyWebServer::procesarConfiguracion(const String& body, String& error) {
     String sUnitId;
     String sBaudrate;
     String sRtuConfig;
-    String sTxPin;
-    String sDePin;
-    String sRePin;
 
     if (!extraerCampo(body, "unitId", sUnitId) ||
         !extraerCampo(body, "baudrate", sBaudrate) ||
-        !extraerCampo(body, "rtuConfig", sRtuConfig) ||
-        !extraerCampo(body, "txPin", sTxPin) ||
-        !extraerCampo(body, "dePin", sDePin) ||
-        !extraerCampo(body, "rePin", sRePin)) {
+        !extraerCampo(body, "rtuConfig", sRtuConfig)) {
         error = "Faltan campos obligatorios.";
         return false;
     }
 
     long unitId = 0;
     long baudrate = 0;
-    long txPin = 0;
-    long dePin = 0;
-    long rePin = 0;
 
     if (!parseEntero(sUnitId, unitId)) {
         error = "Slave ID no es un numero valido.";
@@ -190,18 +181,6 @@ bool MyWebServer::procesarConfiguracion(const String& body, String& error) {
     }
     if (!parseEntero(sBaudrate, baudrate)) {
         error = "Baudrate no es un numero valido.";
-        return false;
-    }
-    if (!parseEntero(sTxPin, txPin)) {
-        error = "Pin TX no es un numero valido.";
-        return false;
-    }
-    if (!parseEntero(sDePin, dePin)) {
-        error = "Pin DE no es un numero valido.";
-        return false;
-    }
-    if (!parseEntero(sRePin, rePin)) {
-        error = "Pin RE no es un numero valido.";
         return false;
     }
 
@@ -218,22 +197,6 @@ bool MyWebServer::procesarConfiguracion(const String& body, String& error) {
         error = "Baudrate no permitido.";
         return false;
     }
-    if (!esPinValido(txPin)) {
-        error = "Pin TX invalido.";
-        return false;
-    }
-    if (!esPinValido(dePin)) {
-        error = "Pin DE invalido.";
-        return false;
-    }
-    if (!esPinReValido(rePin)) {
-        error = "Pin RE invalido. Debe ser -1 o un GPIO valido.";
-        return false;
-    }
-    if (txPin == dePin || txPin == rePin) {
-        error = "Pin TX no puede coincidir con DE ni con RE.";
-        return false;
-    }
 
     const String shortConfig = sRtuConfig.substring(7);
 
@@ -242,7 +205,7 @@ bool MyWebServer::procesarConfiguracion(const String& body, String& error) {
     Serial.printf("Slave ID   : %ld\n", unitId);
     Serial.printf("Baudrate   : %ld\n", baudrate);
     Serial.printf("RTU Config : %s (%s)\n", sRtuConfig.c_str(), shortConfig.c_str());
-    Serial.printf("Pines      : TX=%ld  DE=%ld  RE=%ld\n", txPin, dePin, rePin);
+    Serial.printf("Pines      : TX=%d  DE=%d  RE=%d\n", RS485_TX, RS485_DE, RS485_RE);
     Serial.println("=============================");
     return true;
 }
@@ -342,26 +305,6 @@ bool MyWebServer::esBaudrateValido(long baudrate) {
         default:
             return false;
     }
-}
-
-bool MyWebServer::esPinValido(long pin) {
-    if (pin < 0 || pin > 33) {
-        return false;
-    }
-    if (pin >= 6 && pin <= 11) {
-        return false;
-    }
-    if (pin == 20 || pin == 24) {
-        return false;
-    }
-    if (pin >= 28 && pin <= 31) {
-        return false;
-    }
-    return true;
-}
-
-bool MyWebServer::esPinReValido(long pin) {
-    return pin == -1 || esPinValido(pin);
 }
 
 void MyWebServer::enviarTexto(EthernetClient& client, int statusCode,
