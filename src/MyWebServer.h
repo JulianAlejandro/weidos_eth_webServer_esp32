@@ -36,6 +36,7 @@ private:
     static bool extraerCampo(const String& body, const char* key, String& out);
     static bool parseEntero(const String& text, long& out);
     static void decodificarUrl(String& value);
+    static bool esRtuConfigValido(const String& value);
     static bool esBaudrateValido(long baudrate);
     static bool esPinValido(long pin);
     static bool esPinReValido(long pin);

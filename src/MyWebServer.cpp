@@ -163,18 +163,14 @@ void MyWebServer::procesarPeticion(EthernetClient& client, const String& method,
 bool MyWebServer::procesarConfiguracion(const String& body, String& error) {
     String sUnitId;
     String sBaudrate;
-    String sDataBits;
-    String sParity;
-    String sStopBits;
+    String sRtuConfig;
     String sTxPin;
     String sDePin;
     String sRePin;
 
     if (!extraerCampo(body, "unitId", sUnitId) ||
         !extraerCampo(body, "baudrate", sBaudrate) ||
-        !extraerCampo(body, "dataBits", sDataBits) ||
-        !extraerCampo(body, "parity", sParity) ||
-        !extraerCampo(body, "stopBits", sStopBits) ||
+        !extraerCampo(body, "rtuConfig", sRtuConfig) ||
         !extraerCampo(body, "txPin", sTxPin) ||
         !extraerCampo(body, "dePin", sDePin) ||
         !extraerCampo(body, "rePin", sRePin)) {
@@ -184,8 +180,6 @@ bool MyWebServer::procesarConfiguracion(const String& body, String& error) {
 
     long unitId = 0;
     long baudrate = 0;
-    long dataBits = 0;
-    long stopBits = 0;
     long txPin = 0;
     long dePin = 0;
     long rePin = 0;
@@ -196,14 +190,6 @@ bool MyWebServer::procesarConfiguracion(const String& body, String& error) {
     }
     if (!parseEntero(sBaudrate, baudrate)) {
         error = "Baudrate no es un numero valido.";
-        return false;
-    }
-    if (!parseEntero(sDataBits, dataBits)) {
-        error = "Data bits no es un numero valido.";
-        return false;
-    }
-    if (!parseEntero(sStopBits, stopBits)) {
-        error = "Stop bits no es un numero valido.";
         return false;
     }
     if (!parseEntero(sTxPin, txPin)) {
@@ -219,9 +205,8 @@ bool MyWebServer::procesarConfiguracion(const String& body, String& error) {
         return false;
     }
 
-    sParity.toLowerCase();
-    if (sParity != "none" && sParity != "even" && sParity != "odd") {
-        error = "Paridad invalida. Valores permitidos: none, even, odd.";
+    if (!esRtuConfigValido(sRtuConfig)) {
+        error = "RTU Config invalido. Debe ser un codigo entre SERIAL_5N1 y SERIAL_8O2.";
         return false;
     }
 
@@ -231,14 +216,6 @@ bool MyWebServer::procesarConfiguracion(const String& body, String& error) {
     }
     if (!esBaudrateValido(baudrate)) {
         error = "Baudrate no permitido.";
-        return false;
-    }
-    if (dataBits < 5 || dataBits > 8) {
-        error = "Data bits debe estar entre 5 y 8.";
-        return false;
-    }
-    if (stopBits < 1 || stopBits > 2) {
-        error = "Stop bits debe ser 1 o 2.";
         return false;
     }
     if (!esPinValido(txPin)) {
@@ -258,15 +235,14 @@ bool MyWebServer::procesarConfiguracion(const String& body, String& error) {
         return false;
     }
 
-    const char parityChar = (sParity == "even") ? 'E' :
-                            (sParity == "odd") ? 'O' : 'N';
+    const String shortConfig = sRtuConfig.substring(7);
 
     Serial.println();
     Serial.println("===== CONFIG MODBUS RTU =====");
-    Serial.printf("Slave ID : %ld\n", unitId);
-    Serial.printf("Baudrate : %ld\n", baudrate);
-    Serial.printf("Formato  : %ld%c%ld\n", dataBits, parityChar, stopBits);
-    Serial.printf("Pines    : TX=%ld  DE=%ld  RE=%ld\n", txPin, dePin, rePin);
+    Serial.printf("Slave ID   : %ld\n", unitId);
+    Serial.printf("Baudrate   : %ld\n", baudrate);
+    Serial.printf("RTU Config : %s (%s)\n", sRtuConfig.c_str(), shortConfig.c_str());
+    Serial.printf("Pines      : TX=%ld  DE=%ld  RE=%ld\n", txPin, dePin, rePin);
     Serial.println("=============================");
     return true;
 }
@@ -332,6 +308,24 @@ void MyWebServer::decodificarUrl(String& value) {
     }
 
     value = decoded;
+}
+
+bool MyWebServer::esRtuConfigValido(const String& value) {
+    static const char* tokens[] = {
+        "SERIAL_5N1", "SERIAL_6N1", "SERIAL_7N1", "SERIAL_8N1",
+        "SERIAL_5N2", "SERIAL_6N2", "SERIAL_7N2", "SERIAL_8N2",
+        "SERIAL_5E1", "SERIAL_6E1", "SERIAL_7E1", "SERIAL_8E1",
+        "SERIAL_5E2", "SERIAL_6E2", "SERIAL_7E2", "SERIAL_8E2",
+        "SERIAL_5O1", "SERIAL_6O1", "SERIAL_7O1", "SERIAL_8O1",
+        "SERIAL_5O2", "SERIAL_6O2", "SERIAL_7O2", "SERIAL_8O2"
+    };
+
+    for (const char* token : tokens) {
+        if (value == token) {
+            return true;
+        }
+    }
+    return false;
 }
 
 bool MyWebServer::esBaudrateValido(long baudrate) {
