@@ -43,14 +43,11 @@ private:
     void enviarTexto(EthernetClient& client, int statusCode,
                      const char* statusText, const String& body);
     bool validateResources();
-    void cargarConfiguracionPorDefecto();
-    void imprimirConfiguracion(const char* origen);
 
     bool procesarConfiguracion(const String& body, String& error);
     static bool extraerCampo(const String& body, const char* key, String& out);
     static bool parseEntero(const String& text, long& out);
     static void decodificarUrl(String& value);
-    static bool esRtuConfigValido(const String& value);
     static bool esBaudrateValido(long baudrate);
 
 public:
@@ -62,7 +59,7 @@ public:
 
     bool resourcesOk() const { return _resourcesOk; }
     bool windowOpen() const { return _windowOpen; }
-    bool usingDefault() const { return !_configFromWeb; }
+    bool configReceived() const { return _configFromWeb; }
     const RtuConfigValues& currentConfig() const { return _config; }
 };
 

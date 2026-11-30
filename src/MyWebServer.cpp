@@ -2,6 +2,8 @@
 
 #include <stdlib.h>
 
+#include "config/ModbusEepromConfig.h"
+
 MyWebServer::MyWebServer(uint16_t port, fs::FS& fileSystem)
     : _server(port),
       _fs(&fileSystem),
@@ -37,27 +39,6 @@ bool MyWebServer::validateResources() {
     return ok;
 }
 
-void MyWebServer::cargarConfiguracionPorDefecto() {
-    _config.unitId = 1;
-    _config.baudrate = 9600;
-    _config.rtuConfig = "SERIAL_8N2";
-    _configFromWeb = false;
-}
-
-void MyWebServer::imprimirConfiguracion(const char* origen) {
-    const String shortConfig = _config.rtuConfig.substring(7);
-
-    Serial.println("===== CONFIG MODBUS RTU =====");
-    Serial.printf("Origen     : %s\n", origen);
-    Serial.printf("Slave ID   : %u\n", (unsigned)_config.unitId);
-    Serial.printf("Baudrate   : %lu\n", (unsigned long)_config.baudrate);
-    Serial.printf("RTU Config : %s (%s)\n",
-                  _config.rtuConfig.c_str(), shortConfig.c_str());
-    Serial.printf("Pines      : TX=%d  DE=%d  RE=%d\n",
-                  RS485_TX, RS485_DE, RS485_RE);
-    Serial.println("=============================");
-}
-
 bool MyWebServer::begin() {
     _resourcesOk = validateResources();
     if (!_resourcesOk) {
@@ -65,7 +46,8 @@ bool MyWebServer::begin() {
         return false;
     }
 
-    cargarConfiguracionPorDefecto();
+    _config = RtuConfigValues();
+    _configFromWeb = false;
     _windowStartMs = millis();
     _windowOpen = true;
     _webActive = true;
@@ -88,12 +70,9 @@ void MyWebServer::tick() {
 
     _windowOpen = false;
     _webActive = false;
-    cargarConfiguracionPorDefecto();
 
     Serial.println();
     Serial.println("Ventana cerrada sin configuracion.");
-    Serial.println("Aplicando configuracion por defecto:");
-    imprimirConfiguracion("DEFAULT");
 }
 
 void MyWebServer::handleClient() {
@@ -249,7 +228,8 @@ bool MyWebServer::procesarConfiguracion(const String& body, String& error) {
         return false;
     }
 
-    if (!esRtuConfigValido(sRtuConfig)) {
+    uint32_t serialCode = 0;
+    if (!serialConfigFromString(sRtuConfig, serialCode)) {
         error = "RTU Config invalido. Debe ser un codigo entre SERIAL_5N1 y SERIAL_8O2.";
         return false;
     }
@@ -271,8 +251,7 @@ bool MyWebServer::procesarConfiguracion(const String& body, String& error) {
     _webActive = false;
 
     Serial.println();
-    Serial.println("Configuracion recibida por WEB");
-    imprimirConfiguracion("WEB");
+    Serial.println("Configuracion recibida por WEB.");
     return true;
 }
 
@@ -337,24 +316,6 @@ void MyWebServer::decodificarUrl(String& value) {
     }
 
     value = decoded;
-}
-
-bool MyWebServer::esRtuConfigValido(const String& value) {
-    static const char* tokens[] = {
-        "SERIAL_5N1", "SERIAL_6N1", "SERIAL_7N1", "SERIAL_8N1",
-        "SERIAL_5N2", "SERIAL_6N2", "SERIAL_7N2", "SERIAL_8N2",
-        "SERIAL_5E1", "SERIAL_6E1", "SERIAL_7E1", "SERIAL_8E1",
-        "SERIAL_5E2", "SERIAL_6E2", "SERIAL_7E2", "SERIAL_8E2",
-        "SERIAL_5O1", "SERIAL_6O1", "SERIAL_7O1", "SERIAL_8O1",
-        "SERIAL_5O2", "SERIAL_6O2", "SERIAL_7O2", "SERIAL_8O2"
-    };
-
-    for (const char* token : tokens) {
-        if (value == token) {
-            return true;
-        }
-    }
-    return false;
 }
 
 bool MyWebServer::esBaudrateValido(long baudrate) {
