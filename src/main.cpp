@@ -44,5 +44,6 @@ void setup() {
 }
 
 void loop() {
+  serverManager.tick();
   serverManager.handleClient();
 }

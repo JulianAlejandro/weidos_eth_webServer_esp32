@@ -3,7 +3,13 @@
 #include <stdlib.h>
 
 MyWebServer::MyWebServer(uint16_t port, fs::FS& fileSystem)
-    : _server(port), _fs(&fileSystem), _resourcesOk(false) {}
+    : _server(port),
+      _fs(&fileSystem),
+      _resourcesOk(false),
+      _windowOpen(false),
+      _webActive(false),
+      _configFromWeb(false),
+      _windowStartMs(0) {}
 
 bool MyWebServer::validateResources() {
     static const char* required[] = {"/index.html", "/styles.css"};
@@ -31,6 +37,27 @@ bool MyWebServer::validateResources() {
     return ok;
 }
 
+void MyWebServer::cargarConfiguracionPorDefecto() {
+    _config.unitId = 1;
+    _config.baudrate = 9600;
+    _config.rtuConfig = "SERIAL_8N2";
+    _configFromWeb = false;
+}
+
+void MyWebServer::imprimirConfiguracion(const char* origen) {
+    const String shortConfig = _config.rtuConfig.substring(7);
+
+    Serial.println("===== CONFIG MODBUS RTU =====");
+    Serial.printf("Origen     : %s\n", origen);
+    Serial.printf("Slave ID   : %u\n", (unsigned)_config.unitId);
+    Serial.printf("Baudrate   : %lu\n", (unsigned long)_config.baudrate);
+    Serial.printf("RTU Config : %s (%s)\n",
+                  _config.rtuConfig.c_str(), shortConfig.c_str());
+    Serial.printf("Pines      : TX=%d  DE=%d  RE=%d\n",
+                  RS485_TX, RS485_DE, RS485_RE);
+    Serial.println("=============================");
+}
+
 bool MyWebServer::begin() {
     _resourcesOk = validateResources();
     if (!_resourcesOk) {
@@ -38,12 +65,42 @@ bool MyWebServer::begin() {
         return false;
     }
 
+    cargarConfiguracionPorDefecto();
+    _windowStartMs = millis();
+    _windowOpen = true;
+    _webActive = true;
+
     _server.begin();
     Serial.println("Servidor de configuracion Modbus RTU iniciado en el puerto 80.");
+    Serial.printf("Ventana de configuracion abierta durante %lu s.\n",
+                  (unsigned long)(CONFIG_WINDOW_MS / 1000));
     return true;
 }
 
+void MyWebServer::tick() {
+    if (!_windowOpen) {
+        return;
+    }
+
+    if (millis() - _windowStartMs < CONFIG_WINDOW_MS) {
+        return;
+    }
+
+    _windowOpen = false;
+    _webActive = false;
+    cargarConfiguracionPorDefecto();
+
+    Serial.println();
+    Serial.println("Ventana cerrada sin configuracion.");
+    Serial.println("Aplicando configuracion por defecto:");
+    imprimirConfiguracion("DEFAULT");
+}
+
 void MyWebServer::handleClient() {
+    if (!_webActive) {
+        return;
+    }
+
     EthernetClient client = _server.available();
     if (!client) {
         return;
@@ -146,6 +203,14 @@ void MyWebServer::procesarPeticion(EthernetClient& client, const String& method,
     } else if (method == "GET" && path == "/styles.css") {
         enviarArchivo(client, "/styles.css", "text/css; charset=utf-8");
     } else if (method == "POST" && path == "/config") {
+        if (!_windowOpen ||
+            millis() - _windowStartMs >= CONFIG_WINDOW_MS) {
+            tick();
+            enviarTexto(client, 409, "Conflict",
+                        "La ventana de configuracion esta cerrada.");
+            return;
+        }
+
         String error;
         if (!procesarConfiguracion(body, error)) {
             Serial.print("ERROR CONFIG: ");
@@ -198,15 +263,16 @@ bool MyWebServer::procesarConfiguracion(const String& body, String& error) {
         return false;
     }
 
-    const String shortConfig = sRtuConfig.substring(7);
+    _config.unitId = static_cast<uint8_t>(unitId);
+    _config.baudrate = static_cast<uint32_t>(baudrate);
+    _config.rtuConfig = sRtuConfig;
+    _configFromWeb = true;
+    _windowOpen = false;
+    _webActive = false;
 
     Serial.println();
-    Serial.println("===== CONFIG MODBUS RTU =====");
-    Serial.printf("Slave ID   : %ld\n", unitId);
-    Serial.printf("Baudrate   : %ld\n", baudrate);
-    Serial.printf("RTU Config : %s (%s)\n", sRtuConfig.c_str(), shortConfig.c_str());
-    Serial.printf("Pines      : TX=%d  DE=%d  RE=%d\n", RS485_TX, RS485_DE, RS485_RE);
-    Serial.println("=============================");
+    Serial.println("Configuracion recibida por WEB");
+    imprimirConfiguracion("WEB");
     return true;
 }
 
