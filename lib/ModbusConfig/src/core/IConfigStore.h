@@ -2,7 +2,7 @@
 
 #include <cstddef>
 
-#include "ModbusConfig.h"
+#include "core/ModbusConfig.h"
 
 class IConfigStore {
 public:

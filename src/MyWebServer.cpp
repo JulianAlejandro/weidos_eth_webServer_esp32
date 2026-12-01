@@ -2,7 +2,7 @@
 
 #include <stdlib.h>
 
-#include "SerialFormatCodec.h"
+#include "core/SerialFormatCodec.h"
 
 MyWebServer::MyWebServer(uint16_t port, fs::FS& fileSystem)
     : _server(port),

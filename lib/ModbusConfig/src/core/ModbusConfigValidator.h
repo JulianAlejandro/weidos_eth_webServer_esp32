@@ -1,6 +1,6 @@
 #pragma once
 
-#include "IConfigValidator.h"
+#include "core/IConfigValidator.h"
 
 class ModbusConfigValidator : public IConfigValidator {
 public:

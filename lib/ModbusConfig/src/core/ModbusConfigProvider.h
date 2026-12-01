@@ -2,11 +2,11 @@
 
 #include <cstddef>
 
-#include "ConfigTypes.h"
-#include "IConfigSource.h"
-#include "IConfigStore.h"
-#include "IConfigValidator.h"
-#include "ModbusConfig.h"
+#include "core/ConfigTypes.h"
+#include "core/IConfigSource.h"
+#include "core/IConfigStore.h"
+#include "core/IConfigValidator.h"
+#include "core/ModbusConfig.h"
 
 class ModbusConfigProvider {
 public:

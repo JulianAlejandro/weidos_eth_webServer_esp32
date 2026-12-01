@@ -2,7 +2,7 @@
 
 #include <cstddef>
 
-#include "ConfigTypes.h"
+#include "core/ConfigTypes.h"
 
 class IConfigValidator {
 public:

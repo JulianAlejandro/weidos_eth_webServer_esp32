@@ -1,4 +1,4 @@
-#include "ModbusConfigProvider.h"
+#include "core/ModbusConfigProvider.h"
 
 #include <cstring>
 

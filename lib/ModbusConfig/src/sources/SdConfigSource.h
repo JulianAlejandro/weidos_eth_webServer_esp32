@@ -2,9 +2,9 @@
 
 #include <cstddef>
 
-#include "IConfigSource.h"
-#include "ITextFileReader.h"
-#include "ModbusConfigCsvParser.h"
+#include "core/IConfigSource.h"
+#include "sources/ITextFileReader.h"
+#include "sources/ModbusConfigCsvParser.h"
 
 class SdConfigSource : public IConfigSource {
 public:

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ConfigTypes.h"
+#include "core/ConfigTypes.h"
 
 struct ConfigSourceResult {
     bool ok = false;

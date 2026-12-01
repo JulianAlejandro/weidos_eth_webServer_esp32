@@ -1,11 +1,11 @@
-#include "ModbusConfigCsvParser.h"
+#include "sources/ModbusConfigCsvParser.h"
 
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
-#include "SerialFormatCodec.h"
+#include "core/SerialFormatCodec.h"
 
 namespace {
 

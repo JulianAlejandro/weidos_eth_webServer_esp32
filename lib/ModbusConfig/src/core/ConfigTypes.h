@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "ModbusConfig.h"
+#include "core/ModbusConfig.h"
 
 enum class ConfigOrigin : uint8_t {
     None = 0,

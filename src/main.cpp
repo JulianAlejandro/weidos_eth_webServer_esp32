@@ -6,13 +6,13 @@
 #include "config/WebConfigSource.h"
 #include "modbus/WeidosModbusRtuServer.h"
 
-#include "DefaultConfigs.h"
-#include "E2PROMByteStorage.h"
-#include "EepromConfigStore.h"
-#include "ModbusConfigProvider.h"
-#include "ModbusConfigValidator.h"
-#include "SerialConfigEsp32.h"
-#include "SerialFormatCodec.h"
+#include "core/DefaultConfigs.h"
+#include "eeprom/E2PROMByteStorage.h"
+#include "storage/EepromConfigStore.h"
+#include "core/ModbusConfigProvider.h"
+#include "core/ModbusConfigValidator.h"
+#include "serial/SerialConfigEsp32.h"
+#include "core/SerialFormatCodec.h"
 
 byte mac[] = {0xDE, 0xAD, 0xBE, 0xEF, 0xFE, 0xED};
 IPAddress ip(192, 168, 1, 177);

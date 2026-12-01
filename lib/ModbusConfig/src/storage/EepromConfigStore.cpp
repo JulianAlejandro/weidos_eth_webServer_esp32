@@ -1,10 +1,10 @@
-#include "EepromConfigStore.h"
+#include "storage/EepromConfigStore.h"
 
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
 
-#include "Crc16.h"
+#include "storage/Crc16.h"
 
 namespace {
 

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ModbusConfig.h"
+#include "core/ModbusConfig.h"
 
 namespace DefaultConfigs {
 

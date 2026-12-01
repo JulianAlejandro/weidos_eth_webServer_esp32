@@ -1,7 +1,7 @@
 #pragma once
 
-#include "IConfigSource.h"
-#include "ModbusConfig.h"
+#include "core/IConfigSource.h"
+#include "core/ModbusConfig.h"
 
 class MyWebServer;
 

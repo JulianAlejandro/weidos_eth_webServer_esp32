@@ -1,4 +1,4 @@
-#include "ModbusConfigValidator.h"
+#include "core/ModbusConfigValidator.h"
 
 #include <cstdarg>
 #include <cstdio>

@@ -2,6 +2,6 @@
 
 #include <cstdint>
 
-#include "ModbusConfig.h"
+#include "core/ModbusConfig.h"
 
 uint16_t serialFormatToUartConfig(const SerialFormat& format);

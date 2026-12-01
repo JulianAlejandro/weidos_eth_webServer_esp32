@@ -1,4 +1,4 @@
-#include "E2PROMByteStorage.h"
+#include "eeprom/E2PROMByteStorage.h"
 
 #include <E2PROM.h>
 

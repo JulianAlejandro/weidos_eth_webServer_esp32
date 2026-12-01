@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "IByteStorage.h"
+#include "storage/IByteStorage.h"
 
 class E2PROMByteStorage : public IByteStorage {
 public:

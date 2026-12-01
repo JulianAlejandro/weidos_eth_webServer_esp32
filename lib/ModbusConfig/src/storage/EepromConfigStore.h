@@ -3,8 +3,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "IConfigStore.h"
-#include "IByteStorage.h"
+#include "core/IConfigStore.h"
+#include "storage/IByteStorage.h"
 
 class EepromConfigStore : public IConfigStore {
 public:

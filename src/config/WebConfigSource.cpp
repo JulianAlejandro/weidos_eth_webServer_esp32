@@ -3,7 +3,7 @@
 #include <cstring>
 
 #include "../MyWebServer.h"
-#include "SerialFormatCodec.h"
+#include "core/SerialFormatCodec.h"
 
 WebConfigSource::WebConfigSource(MyWebServer& server, const ModbusConfig& defaults)
     : _server(server), _defaults(defaults) {}
